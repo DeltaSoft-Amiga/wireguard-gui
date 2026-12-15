@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Install WireGuard GUI
+Name[el]=Εγκατάσταση WireGuard GUI
+Comment=Installs WireGuard GUI on this computer
+Exec=sh -c 'cd "$(dirname "$1")" && ./install.sh' sh %k
+Icon=system-software-install
+Terminal=false

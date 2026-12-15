@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>WireGuard GUI</vendor>
+
+  <action id="io.github.deltasoft-amiga.wireguardgui.manage">
+    <description>Manage WireGuard tunnels</description>
+    <description xml:lang="el">Διαχείριση σηράγγων WireGuard</description>
+    <message>Authentication is required to change WireGuard tunnels</message>
+    <message xml:lang="el">Απαιτείται πιστοποίηση για την αλλαγή σηράγγων WireGuard</message>
+    <icon_name>io.github.DeltaSoft_Amiga.WireGuardGUI</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/wireguard-gui/wg-gui-helper</annotate>
+  </action>
+
+  <action id="io.github.deltasoft-amiga.wireguardgui.status">
+    <description>Read WireGuard tunnel status</description>
+    <description xml:lang="el">Ανάγνωση κατάστασης σηράγγων WireGuard</description>
+    <message>Authentication is required to read WireGuard tunnel status</message>
+    <message xml:lang="el">Απαιτείται πιστοποίηση για την ανάγνωση της κατάστασης WireGuard</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/wireguard-gui/wg-gui-status</annotate>
+  </action>
+</policyconfig>

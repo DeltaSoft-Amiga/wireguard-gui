@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=WireGuard GUI
+Name[el]=WireGuard GUI
+GenericName=VPN Tunnel Manager
+GenericName[el]=Διαχείριση σηράγγων VPN
+Comment=Manage WireGuard VPN tunnels
+Comment[el]=Διαχείριση σηράγγων VPN WireGuard
+Exec=wireguard-gui
+Icon=io.github.DeltaSoft_Amiga.WireGuardGUI
+Terminal=false
+Categories=Network;GTK;
+Keywords=VPN;WireGuard;wg;tunnel;network;
+StartupNotify=true
+StartupWMClass=io.github.DeltaSoft_Amiga.WireGuardGUI

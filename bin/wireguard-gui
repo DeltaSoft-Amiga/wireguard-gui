@@ -1,0 +1,16 @@
+#!/usr/bin/python3
+"""Launcher for WireGuard GUI."""
+import os
+import sys
+
+here = os.path.dirname(os.path.realpath(__file__))
+for libdir in (os.path.join(here, ".."),                       # source tree
+               os.path.join(here, "..", "lib", "wireguard-gui"),  # $PREFIX/bin -> $PREFIX/lib
+               "/usr/lib/wireguard-gui"):
+    if os.path.isdir(os.path.join(libdir, "wireguard_gui")):
+        sys.path.insert(0, os.path.abspath(libdir))
+        break
+
+from wireguard_gui.app import main  # noqa: E402
+
+sys.exit(main())

@@ -1,0 +1,120 @@
+#!/usr/bin/python3 -I
+"""Read-only status helper for WireGuard GUI (runs as root through pkexec).
+
+Prints one JSON snapshot per line. It never prints private or preshared
+keys. With --stream it keeps running and prints a snapshot every 2 seconds,
+or right away when a line arrives on stdin. It exits when stdin closes.
+"""
+import json
+import os
+import re
+import select
+import subprocess
+import sys
+
+CONF_DIR = "/etc/wireguard"
+NAME_RE = re.compile(r"^[a-zA-Z0-9_=+.-]{1,15}$")
+WANTS_DIRS = (
+    "/etc/systemd/system/multi-user.target.wants",
+    "/etc/systemd/system/network-online.target.wants",
+)
+ENV = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C"}
+
+
+def run(cmd):
+    try:
+        p = subprocess.run(cmd, capture_output=True, text=True, env=ENV, timeout=10)
+        return p.stdout if p.returncode == 0 else ""
+    except Exception:
+        return ""
+
+
+def read_int(path):
+    try:
+        with open(path) as f:
+            return int(f.read().strip())
+    except Exception:
+        return 0
+
+
+def configs():
+    out = []
+    try:
+        names = sorted(os.listdir(CONF_DIR))
+    except OSError:
+        return out
+    for f in names:
+        if not f.endswith(".conf"):
+            continue
+        name = f[:-5]
+        if not NAME_RE.match(name):
+            continue
+        unit = "wg-quick@%s.service" % name
+        autostart = any(os.path.exists(os.path.join(d, unit)) for d in WANTS_DIRS)
+        out.append({"name": name, "autostart": autostart})
+    return out
+
+
+def interfaces():
+    ifaces = {}
+    for line in run(["wg", "show", "all", "dump"]).splitlines():
+        p = line.split("\t")
+        if len(p) == 5:  # interface: name priv pub port fwmark
+            ifaces[p[0]] = {
+                "public_key": p[2] if p[2] != "(none)" else "",
+                "listen_port": int(p[3]) if p[3].isdigit() else 0,
+                "fwmark": p[4] if p[4] != "off" else "",
+                "peers": [],
+                "addresses": [],
+                "rx": read_int("/sys/class/net/%s/statistics/rx_bytes" % p[0]),
+                "tx": read_int("/sys/class/net/%s/statistics/tx_bytes" % p[0]),
+            }
+        elif len(p) == 9 and p[0] in ifaces:  # peer (preshared key p[2] dropped)
+            ifaces[p[0]]["peers"].append({
+                "public_key": p[1],
+                "endpoint": p[3] if p[3] != "(none)" else "",
+                "allowed_ips": [] if p[4] == "(none)" else p[4].split(","),
+                "latest_handshake": int(p[5]) if p[5].isdigit() else 0,
+                "rx": int(p[6]) if p[6].isdigit() else 0,
+                "tx": int(p[7]) if p[7].isdigit() else 0,
+                "keepalive": int(p[8]) if p[8].isdigit() else 0,
+            })
+    if ifaces:
+        try:
+            for link in json.loads(run(["ip", "-j", "addr", "show"]) or "[]"):
+                name = link.get("ifname")
+                if name in ifaces:
+                    ifaces[name]["addresses"] = [
+                        "%s/%s" % (a["local"], a["prefixlen"])
+                        for a in link.get("addr_info", []) if "local" in a
+                    ]
+        except ValueError:
+            pass
+    return ifaces
+
+
+def snapshot():
+    return {"configs": configs(), "interfaces": interfaces(), "limited": False}
+
+
+def emit():
+    sys.stdout.write(json.dumps(snapshot()) + "\n")
+    sys.stdout.flush()
+
+
+def main():
+    try:
+        if "--stream" not in sys.argv[1:]:
+            emit()
+            return 0
+        while True:
+            emit()
+            r, _, _ = select.select([sys.stdin], [], [], 2.0)
+            if r and not sys.stdin.readline():
+                return 0  # parent closed stdin
+    except (BrokenPipeError, KeyboardInterrupt):
+        return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

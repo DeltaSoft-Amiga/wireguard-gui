@@ -1,0 +1,19 @@
+pkgname=wireguard-gui
+pkgver=1.2.0
+pkgrel=1
+pkgdesc="Graphical manager for WireGuard VPN tunnels (GTK, X11 & Wayland)"
+arch=('any')
+url='https://github.com/DeltaSoft-Amiga/wireguard-gui'
+license=('GPL-3.0-or-later')
+depends=('python' 'python-gobject' 'gtk3' 'wireguard-tools' 'iproute2' 'polkit')
+optdepends=('gnome-shell-extension-appindicator: tray icon on GNOME'
+            'openresolv: DNS= support in tunnels without systemd-resolved')
+makedepends=('make')
+install=wireguard-gui.install
+source=("wireguard-gui-$pkgver.tar.gz::https://github.com/DeltaSoft-Amiga/wireguard-gui/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+package() {
+  cd "wireguard-gui-$pkgver"
+  make install DESTDIR="$pkgdir" PREFIX=/usr
+}

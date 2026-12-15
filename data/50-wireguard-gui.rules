@@ -1,0 +1,11 @@
+// Members of the "wireguard" group may turn existing tunnels on and off
+// without a password. Editing, importing and deleting still need an admin.
+polkit.addRule(function(action, subject) {
+    if (action.id == "io.github.deltasoft-amiga.wireguardgui.manage" &&
+        subject.local && subject.active && subject.isInGroup("wireguard")) {
+        var cmd = action.lookup("command_line") || "";
+        if (/^\/usr\/lib\/wireguard-gui\/wg-gui-helper (up|down) [a-zA-Z0-9_=+.-]{1,15}( --exclusive)?$/.test(cmd)) {
+            return polkit.Result.YES;
+        }
+    }
+});

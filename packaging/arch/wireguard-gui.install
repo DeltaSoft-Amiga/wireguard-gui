@@ -1,0 +1,3 @@
+post_install() {
+  getent group wireguard >/dev/null || groupadd -r wireguard
+}

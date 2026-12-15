@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.DeltaSoft_Amiga.WireGuardGUI</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>WireGuard GUI</name>
+  <summary>Manage WireGuard VPN tunnels</summary>
+  <summary xml:lang="el">Διαχείριση σηράγγων VPN WireGuard</summary>
+  <description>
+    <p>An unofficial graphical manager for WireGuard tunnels. It works on KDE Plasma,
+    GNOME, XFCE and other desktops, on X11 and Wayland.</p>
+    <ul>
+      <li>Import .conf files or create new tunnels with generated keys</li>
+      <li>Turn tunnels on and off from the window or the system tray</li>
+      <li>See peers, handshakes and traffic live</li>
+      <li>Start tunnels at boot</li>
+    </ul>
+  </description>
+  <developer id="io.github.deltasoft-amiga">
+    <name>DeltaSoft-Amiga</name>
+  </developer>
+  <url type="homepage">https://github.com/DeltaSoft-Amiga/wireguard-gui</url>
+  <url type="bugtracker">https://github.com/DeltaSoft-Amiga/wireguard-gui/issues</url>
+  <url type="vcs-browser">https://github.com/DeltaSoft-Amiga/wireguard-gui</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Tunnel list and live peer details</caption>
+      <image>https://raw.githubusercontent.com/DeltaSoft-Amiga/wireguard-gui/main/docs/screenshot.png</image>
+    </screenshot>
+  </screenshots>
+  <launchable type="desktop-id">io.github.DeltaSoft_Amiga.WireGuardGUI.desktop</launchable>
+  <categories><category>Network</category></categories>
+  <keywords><keyword>VPN</keyword><keyword>WireGuard</keyword></keywords>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="1.2.0" date="2026-12-15"><description><p>First public release. New application ID.</p></description></release>
+    <release version="1.1.0" date="2026-12-15"><description><p>Tray icon on every panel: built-in StatusNotifierItem and XEmbed support.</p></description></release>
+    <release version="1.0.0" date="2026-12-15"/>
+  </releases>
+</component>

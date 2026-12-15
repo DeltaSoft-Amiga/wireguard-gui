@@ -1,0 +1,157 @@
+#!/usr/bin/python3 -I
+"""Privileged helper for WireGuard GUI (runs as root through pkexec).
+
+Commands:
+  up NAME [--exclusive]   bring a tunnel up (--exclusive: take every other tunnel down first)
+  down NAME               take a tunnel down
+  read NAME               print the config file
+  write NAME [--no-overwrite] [--reload]   store the config read from stdin
+  delete NAME             take a tunnel down, disable it and remove its config
+  enable NAME / disable NAME   start the tunnel at boot (systemd wg-quick@NAME)
+"""
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+CONF_DIR = "/etc/wireguard"
+NAME_RE = re.compile(r"^[a-zA-Z0-9_=+.-]{1,15}$")
+MAX_SIZE = 256 * 1024
+ENV = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C"}
+
+
+def die(msg, code=1):
+    sys.stderr.write(msg.rstrip() + "\n")
+    sys.exit(code)
+
+
+def conf_path(name):
+    if not NAME_RE.match(name or ""):
+        die("Invalid tunnel name: %r" % name, 2)
+    return os.path.join(CONF_DIR, name + ".conf")
+
+
+def run(cmd, check=True):
+    p = subprocess.run(cmd, capture_output=True, text=True, env=ENV)
+    if check and p.returncode != 0:
+        die((p.stderr or p.stdout or "%s failed" % cmd[0]).strip(), p.returncode or 1)
+    return p
+
+
+def has_systemd():
+    return os.path.isdir("/run/systemd/system")
+
+
+def unit(name):
+    return "wg-quick@%s.service" % name
+
+
+def active_ifaces():
+    out = run(["wg", "show", "interfaces"], check=False).stdout
+    return out.split()
+
+
+def is_up(name):
+    return name in active_ifaces()
+
+
+def up(name):
+    path = conf_path(name)
+    if not os.path.exists(path):
+        die("No such tunnel: %s" % name)
+    if is_up(name):
+        return
+    run(["wg-quick", "up", name])
+
+
+def down(name):
+    conf_path(name)
+    if not is_up(name):
+        return
+    if has_systemd():
+        st = run(["systemctl", "is-active", unit(name)], check=False).stdout.strip()
+        if st == "active":
+            run(["systemctl", "stop", unit(name)])
+            return
+    run(["wg-quick", "down", name])
+
+
+def validate(text):
+    if len(text.encode()) > MAX_SIZE:
+        die("Configuration file is too large")
+    if "\x00" in text:
+        die("Configuration contains NUL bytes")
+    if not re.search(r"^\s*\[Interface\]\s*$", text, re.M | re.I):
+        die("Configuration has no [Interface] section")
+    if not re.search(r"^\s*PrivateKey\s*=\s*\S+", text, re.M | re.I):
+        die("Configuration has no PrivateKey")
+
+
+def write(name, overwrite=True, reload_=False):
+    path = conf_path(name)
+    text = sys.stdin.read()
+    validate(text)
+    if not overwrite and os.path.exists(path):
+        die("A tunnel named %s already exists" % name)
+    os.makedirs(CONF_DIR, mode=0o700, exist_ok=True)
+    os.chmod(CONF_DIR, 0o700)
+    fd, tmp = tempfile.mkstemp(prefix=".%s." % name, dir=CONF_DIR)
+    try:
+        os.fchmod(fd, 0o600)
+        with os.fdopen(fd, "w") as f:
+            f.write(text if text.endswith("\n") else text + "\n")
+        os.replace(tmp, path)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise
+    if reload_ and is_up(name):
+        down(name)
+        up(name)
+
+
+def main(argv):
+    if len(argv) < 2:
+        die(__doc__, 2)
+    cmd, name, opts = argv[0], argv[1], set(argv[2:])
+    if cmd == "up":
+        conf_path(name)
+        if "--exclusive" in opts:
+            for other in active_ifaces():
+                if other != name and os.path.exists(os.path.join(CONF_DIR, other + ".conf")):
+                    down(other)
+        up(name)
+    elif cmd == "down":
+        down(name)
+    elif cmd == "read":
+        path = conf_path(name)
+        try:
+            with open(path) as f:
+                sys.stdout.write(f.read())
+        except FileNotFoundError:
+            die("No such tunnel: %s" % name)
+    elif cmd == "write":
+        write(name, overwrite="--no-overwrite" not in opts, reload_="--reload" in opts)
+    elif cmd == "delete":
+        path = conf_path(name)
+        down(name)
+        if has_systemd():
+            run(["systemctl", "disable", unit(name)], check=False)
+        try:
+            os.unlink(path)
+        except FileNotFoundError:
+            pass
+    elif cmd in ("enable", "disable"):
+        if not os.path.exists(conf_path(name)):
+            die("No such tunnel: %s" % name)
+        if not has_systemd():
+            die("Starting at boot needs systemd")
+        run(["systemctl", cmd, unit(name)])
+    else:
+        die("Unknown command: %s" % cmd, 2)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
