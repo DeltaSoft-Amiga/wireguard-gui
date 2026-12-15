@@ -1,34 +1,59 @@
-Name:           wireguard-gui
+%global srcname wireguard-gui
+
+Name:           wireguard-gui-gtk
 Version:        1.2.0
 Release:        1%{?dist}
-Summary:        Graphical manager for WireGuard VPN tunnels
+Summary:        GTK manager for WireGuard tunnels with a tray icon
 License:        GPL-3.0-or-later
 URL:            https://github.com/DeltaSoft-Amiga/wireguard-gui
+Source0:        %{url}/archive/v%{version}/%{srcname}-%{version}.tar.gz
 BuildArch:      noarch
-Source0:        %{name}-%{version}.tar.gz
 BuildRequires:  make
-Requires:       python3, python3-gobject, gtk3, wireguard-tools, iproute, polkit
+BuildRequires:  desktop-file-utils
+BuildRequires:  libappstream-glib
+Requires:       python3
+Requires:       python3-gobject
+Requires:       gtk3
+Requires:       wireguard-tools
+Requires:       iproute
+Requires:       polkit
 Recommends:     (systemd-resolved or openresolv)
 Suggests:       gnome-shell-extension-appindicator
+Conflicts:      wireguard-gui
+Requires(post): shadow-utils
 
 %description
 Unofficial GTK application to import, create, edit and toggle WireGuard
-(wg-quick) tunnels on KDE Plasma, GNOME, XFCE and other desktops, X11 and Wayland.
+(wg-quick) tunnels on KDE Plasma, GNOME, XFCE and tiling window managers,
+on X11 and Wayland, with a tray icon (StatusNotifierItem or XEmbed).
 
 %prep
-%autosetup
+%autosetup -n %{srcname}-%{version}
+
+%build
+# nothing to build: pure Python
 
 %install
 make install DESTDIR=%{buildroot} PREFIX=/usr
+
+%check
+desktop-file-validate %{buildroot}%{_datadir}/applications/*.desktop
+appstream-util validate-relax --nonet %{buildroot}%{_metainfodir}/*.metainfo.xml
 
 %post
 getent group wireguard >/dev/null || groupadd -r wireguard || :
 
 %files
-/usr/bin/wireguard-gui
+%license LICENSE
+%doc README.md README.el.md
+%{_bindir}/wireguard-gui
 /usr/lib/wireguard-gui/
-/usr/share/applications/io.github.DeltaSoft_Amiga.WireGuardGUI.desktop
-/usr/share/metainfo/io.github.DeltaSoft_Amiga.WireGuardGUI.metainfo.xml
-/usr/share/polkit-1/actions/io.github.deltasoft-amiga.wireguardgui.policy
-/usr/share/polkit-1/rules.d/50-wireguard-gui.rules
-/usr/share/icons/hicolor/scalable/apps/*.svg
+%{_datadir}/applications/io.github.DeltaSoft_Amiga.WireGuardGUI.desktop
+%{_metainfodir}/io.github.DeltaSoft_Amiga.WireGuardGUI.metainfo.xml
+%{_datadir}/polkit-1/actions/io.github.deltasoft-amiga.wireguardgui.policy
+%{_datadir}/polkit-1/rules.d/50-wireguard-gui.rules
+%{_datadir}/icons/hicolor/scalable/apps/*.svg
+
+%changelog
+* Tue Dec 15 2026 DeltaSoft-Amiga <196760813+DeltaSoft-Amiga@users.noreply.github.com> - 1.2.0-1
+- First public release

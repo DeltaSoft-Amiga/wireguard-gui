@@ -21,3 +21,13 @@ jobs:
         run: xmllint --noout data/*.policy || python3 -c "import xml.dom.minidom,glob;[xml.dom.minidom.parse(f) for f in glob.glob('data/*.policy')]"
       - name: Build .deb
         run: make deb
+
+  rpm:
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    steps:
+      - run: dnf install -y rpm-build make tar git desktop-file-utils libappstream-glib
+      - uses: actions/checkout@v4
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Build RPM (runs %check)
+        run: make rpm

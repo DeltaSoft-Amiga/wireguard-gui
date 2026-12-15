@@ -19,8 +19,9 @@ jobs:
     runs-on: ubuntu-latest
     container: fedora:latest
     steps:
-      - run: dnf install -y rpm-build make tar git
+      - run: dnf install -y rpm-build make tar git desktop-file-utils libappstream-glib
       - uses: actions/checkout@v4
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - run: make rpm && mkdir -p dist && cp ~/rpmbuild/RPMS/noarch/*.rpm dist/ && rm -f dist/*.tar.gz
       - uses: actions/upload-artifact@v4
         with: { name: rpm, path: dist/*.rpm }

@@ -1,0 +1,23 @@
+pkgbase = wireguard-gui-gtk
+	pkgdesc = GTK manager for WireGuard tunnels with a tray icon (KDE, GNOME, XFCE, tiling WMs; X11 & Wayland)
+	pkgver = 1.2.0
+	pkgrel = 1
+	url = https://github.com/DeltaSoft-Amiga/wireguard-gui
+	install = wireguard-gui-gtk.install
+	arch = any
+	license = GPL-3.0-or-later
+	makedepends = make
+	depends = python
+	depends = python-gobject
+	depends = gtk3
+	depends = wireguard-tools
+	depends = iproute2
+	depends = polkit
+	optdepends = gnome-shell-extension-appindicator: tray icon on GNOME
+	optdepends = openresolv: DNS= support in tunnels without systemd-resolved
+	conflicts = wireguard-gui
+	conflicts = wireguard-gui-bin
+	source = wireguard-gui-1.2.0.tar.gz::https://github.com/DeltaSoft-Amiga/wireguard-gui/archive/refs/tags/v1.2.0.tar.gz
+	sha256sums = 8b1603e479fa13bc2df0589ec7f8b5dc6c5814f1020395ea0b05825f17bbeaca
+
+pkgname = wireguard-gui-gtk
