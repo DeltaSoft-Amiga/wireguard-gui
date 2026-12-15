@@ -46,8 +46,12 @@ rpm: dist
 
 dist:
 	mkdir -p dist
-	tar --transform 's,^\.,wireguard-gui-$(VERSION),' --exclude=./dist --exclude=./build \
-	    --exclude='__pycache__' -czf dist/wireguard-gui-$(VERSION).tar.gz .
+	if git rev-parse --git-dir >/dev/null 2>&1; then \
+	    git archive --prefix=wireguard-gui-$(VERSION)/ -o dist/wireguard-gui-$(VERSION).tar.gz HEAD; \
+	else \
+	    tar --transform 's,^\.,wireguard-gui-$(VERSION),' --exclude=./dist --exclude=./build \
+	        --exclude=./.git --exclude='__pycache__' -czf dist/wireguard-gui-$(VERSION).tar.gz .; \
+	fi
 
 clean:
 	rm -rf build dist wireguard_gui/__pycache__
