@@ -51,6 +51,50 @@ def pubkey(private_key):
         return ""
 
 
+# Keys only wg-quick understands; phone apps don't run them, so leave them out of QR codes.
+QR_DROP_KEYS = ("PreUp", "PostUp", "PreDown", "PostDown", "Table", "SaveConfig")
+
+
+def qr_text(conf):
+    """The configuration as it goes into a QR code: no comments, no wg-quick-only keys."""
+    out = []
+    for line in conf.splitlines():
+        line = line.split("#", 1)[0].strip()
+        if not line:
+            continue
+        key = line.split("=", 1)[0].strip().lower()
+        if key in (k.lower() for k in QR_DROP_KEYS):
+            continue
+        if line.startswith("[") and out:
+            out.append("")
+        out.append(line)
+    return "\n".join(out) + "\n"
+
+
+def qr_png(text):
+    """PNG bytes of a QR code for text (needs qrencode). Raises RuntimeError."""
+    try:
+        p = subprocess.run(["qrencode", "-t", "PNG", "-o", "-", "-l", "M", "-m", "2", "-s", "6"],
+                           input=text.encode(), capture_output=True, timeout=10)
+    except OSError:
+        raise RuntimeError("qrencode-missing")
+    if p.returncode != 0 or not p.stdout:
+        raise RuntimeError(p.stderr.decode(errors="replace").strip() or "qrencode failed")
+    return p.stdout
+
+
+def qr_decode(path):
+    """Text of the first QR code in an image file (needs zbarimg). Raises RuntimeError."""
+    try:
+        p = subprocess.run(["zbarimg", "--raw", "-q", "-Sdisable", "-Sqrcode.enable", path],
+                           capture_output=True, timeout=30)
+    except OSError:
+        raise RuntimeError("zbarimg-missing")
+    if p.returncode != 0 or not p.stdout.strip():
+        return None
+    return p.stdout.decode("utf-8", errors="replace").rstrip("\n") + "\n"
+
+
 def _read_int(path):
     try:
         with open(path) as f:

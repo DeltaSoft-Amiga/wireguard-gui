@@ -16,6 +16,9 @@
 - Δημιουργία νέας σήραγγας με αυτόματη παραγωγή κλειδιών και εμφάνιση του δημόσιου κλειδιού
 - Ενεργοποίηση/απενεργοποίηση με διακόπτη, από το παράθυρο ή από το εικονίδιο στο tray
 - Ζωντανά στοιχεία: peers, endpoint, τελευταία χειραψία, κίνηση
+- Προειδοποίηση όταν μια ενεργή σήραγγα σταματήσει να αποκρίνεται (καμία χειραψία με τον διακομιστή για πάνω από 3 λεπτά):
+  το εικονίδιο στο tray γίνεται πορτοκαλί και εμφανίζεται ειδοποίηση
+- Εμφάνιση σήραγγας ως κωδικού QR για την εφαρμογή WireGuard του κινητού· εισαγωγή σήραγγας από εικόνα κωδικού QR
 - Επεξεργασία, εξαγωγή, διαγραφή, εκκίνηση με το σύστημα (`systemd wg-quick@`)
 - Επιλογή «μόνο μία ενεργή σήραγγα», ειδοποιήσεις, εκκίνηση κατά τη σύνδεση (στο tray)
 - Ελληνικά/Αγγλικά, ανάλογα με τη γλώσσα του συστήματος
@@ -24,7 +27,7 @@
 
 | Διανομή | Τρόπος |
 |---|---|
-| Ubuntu, Debian, Mint, Pop!_OS, KDE neon | Διπλό κλικ στο `dist/wireguard-gui_1.2.0_all.deb` → ανοίγει στο App Center / Discover / GDebi → «Εγκατάσταση» |
+| Ubuntu, Debian, Mint, Pop!_OS, KDE neon | Διπλό κλικ στο `dist/wireguard-gui_1.3.0_all.deb` → ανοίγει στο App Center / Discover / GDebi → «Εγκατάσταση» |
 | Οποιαδήποτε (Fedora, openSUSE, Arch κ.ά.) | Διπλό κλικ στο **Install WireGuard GUI** (ή `./install.sh`) → εγκαθιστά τις εξαρτήσεις και το πρόγραμμα, με γραφικά παράθυρα |
 | Fedora/openSUSE (RPM) | `make rpm` → διπλό κλικ στο `.rpm` |
 | Arch | `makepkg -si` στο `packaging/arch` |
@@ -72,5 +75,5 @@
 
 ## Εξαρτήσεις
 
-`python3`, `python3-gi` (PyGObject), GTK 3, `wireguard-tools`, `iproute2`, `polkit`/`pkexec`.
-Προαιρετικά: `libayatana-appindicator` (tray), `systemd-resolved` ή `openresolv` (για `DNS =`).
+`python3`, `python3-gi` (PyGObject), GTK 3, `wireguard-tools`, `iproute2`, `polkit`/`pkexec`, `qrencode`.
+Προαιρετικά: `zbar-tools`/`zbar` (εισαγωγή από εικόνα QR), `libayatana-appindicator` (tray), `systemd-resolved` ή `openresolv` (για `DNS =`).

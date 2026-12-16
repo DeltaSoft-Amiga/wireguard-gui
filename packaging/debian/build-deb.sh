@@ -1,7 +1,7 @@
 #!/bin/sh
 # Builds dist/wireguard-gui_VERSION_all.deb (needs only dpkg-deb and make).
 set -e
-VERSION=${1:-1.2.0}
+VERSION=${1:-1.3.0}
 cd "$(dirname "$0")/../.."
 ROOT=build/deb
 rm -rf "$ROOT"
@@ -17,8 +17,8 @@ Architecture: all
 Maintainer: DeltaSoft-Amiga <196760813+DeltaSoft-Amiga@users.noreply.github.com>
 Homepage: https://github.com/DeltaSoft-Amiga/wireguard-gui
 Installed-Size: $SIZE
-Depends: python3 (>= 3.8), python3-gi, gir1.2-gtk-3.0, wireguard-tools, iproute2, pkexec | policykit-1
-Recommends: systemd-resolved | resolvconf | openresolv, librsvg2-common
+Depends: python3 (>= 3.8), python3-gi, gir1.2-gtk-3.0, wireguard-tools, iproute2, pkexec | policykit-1, qrencode
+Recommends: systemd-resolved | resolvconf | openresolv, librsvg2-common, zbar-tools
 Suggests: gnome-shell-extension-appindicator
 Description: Graphical manager for WireGuard VPN tunnels
  Unofficial GTK application to import, create, edit and toggle WireGuard

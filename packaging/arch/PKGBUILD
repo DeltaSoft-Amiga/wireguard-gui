@@ -7,9 +7,10 @@ pkgdesc="GTK manager for WireGuard tunnels with a tray icon (KDE, GNOME, XFCE, t
 arch=('any')
 url='https://github.com/DeltaSoft-Amiga/wireguard-gui'
 license=('GPL-3.0-or-later')
-depends=('python' 'python-gobject' 'gtk3' 'wireguard-tools' 'iproute2' 'polkit')
+depends=('python' 'python-gobject' 'gtk3' 'wireguard-tools' 'iproute2' 'polkit' 'qrencode')
 optdepends=('gnome-shell-extension-appindicator: tray icon on GNOME'
-            'openresolv: DNS= support in tunnels without systemd-resolved')
+            'openresolv: DNS= support in tunnels without systemd-resolved'
+            'zbar: import tunnels from QR code images')
 makedepends=('make')
 conflicts=('wireguard-gui' 'wireguard-gui-bin')
 install=wireguard-gui-gtk.install

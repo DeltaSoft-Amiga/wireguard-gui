@@ -12,15 +12,16 @@ import gi
 
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
-from gi.repository import Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
+gi.require_version("GdkPixbuf", "2.0")
+from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, Pango  # noqa: E402
 
 from . import backend  # noqa: E402
 from .backend import NAME_RE, PKEXEC_DISMISSED, PKEXEC_NOT_AUTHORIZED  # noqa: E402
 from .i18n import _  # noqa: E402
-from .tray import Tray, is_gnome, xfce_add_tray_to_panel  # noqa: E402
+from .tray import ICON_ACTIVE, ICON_WARNING, Tray, is_gnome, xfce_add_tray_to_panel  # noqa: E402
 
 APP_ID = "io.github.DeltaSoft_Amiga.WireGuardGUI"
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 PKG_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG_DIR = os.path.join(GLib.get_user_config_dir(), "wireguard-gui")
 SETTINGS_FILE = os.path.join(CONFIG_DIR, "settings.json")
@@ -30,11 +31,20 @@ OLD_AUTOSTART_FILE = os.path.join(GLib.get_user_config_dir(), "autostart",
 SCRIPT_KEYS = ("PreUp", "PostUp", "PreDown", "PostDown")
 GNOME_EXT_UUIDS = ("ubuntu-appindicators@ubuntu.com", "appindicatorsupport@rgcjonas.gmail.com")
 GNOME_EXT_PACKAGE = "gnome-shell-extension-appindicator"
+IMAGE_EXTS = (".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp")
+# A tunnel is "not responding" when no handshake has succeeded for STALE_AFTER seconds
+# while it keeps trying: persistent keepalive is on, or it sent something in the last
+# TRYING_WINDOW seconds. (A working session is renewed every 2 minutes and expires
+# after 3; an idle tunnel without keepalive is left alone.)
+STALE_AFTER = 200
+TRYING_WINDOW = 60
 
 CSS = b"""
 .status-dot { font-size: 14px; color: #9a9a9a; }
 .status-dot.active { color: #2ec27e; }
 .status-dot.busy { color: #e5a50a; }
+.status-dot.stale { color: #e66100; }
+.status-stale { color: #c64600; font-weight: bold; }
 .tunnel-name { font-weight: bold; }
 .dim { opacity: 0.65; }
 .details-title { font-size: 1.5em; font-weight: bold; }
@@ -63,6 +73,15 @@ def ago(ts):
     if d < 3600:
         return _("%d min %d s ago") % (d // 60, d % 60)
     return _("%d h %d min ago") % (d // 3600, (d % 3600) // 60)
+
+
+def duration(d):
+    d = max(0, int(d))
+    if d < 60:
+        return _("%d s") % d
+    if d < 3600:
+        return _("%d min") % (d // 60)
+    return _("%d h %d min") % (d // 3600, (d % 3600) // 60)
 
 
 def sanitize_name(stem):
@@ -161,17 +180,20 @@ class TunnelRow(Gtk.ListBoxRow):
             self.app.set_tunnel(self.name, state)
         return True  # the real state follows the next snapshot
 
-    def update(self, active, busy, managed=True):
+    def update(self, active, busy, managed=True, stale=False):
         self.updating = True
         self.switch.set_active(active)
         self.switch.set_state(active)
         self.switch.set_sensitive(managed and not busy)
         self.updating = False
         ctx = self.dot.get_style_context()
-        for c, on in (("active", active and not busy), ("busy", busy)):
+        for c, on in (("active", active and not busy and not stale), ("busy", busy),
+                      ("stale", stale and not busy)):
             (ctx.add_class if on else ctx.remove_class)(c)
         if busy:
             self.sub.set_text(_("Working…"))
+        elif stale:
+            self.sub.set_text(_("Active, not responding"))
         elif not managed:
             self.sub.set_text(_("Active (not managed here)"))
         else:
@@ -388,12 +410,15 @@ class MainWindow(Gtk.ApplicationWindow):
         self.btn_edit.connect("clicked", lambda *_a: self._with_selected(app.edit_tunnel))
         self.btn_export = Gtk.Button(label=_("Export"))
         self.btn_export.connect("clicked", lambda *_a: self._with_selected(app.export_tunnel))
+        self.btn_qr = Gtk.Button(label=_("QR code"))
+        self.btn_qr.set_tooltip_text(_("Show the tunnel as a QR code for the WireGuard app on a phone"))
+        self.btn_qr.connect("clicked", lambda *_a: self._with_selected(app.show_qr))
         self.btn_delete = Gtk.Button(label=_("Delete"))
         self.btn_delete.get_style_context().add_class("destructive-action")
         self.btn_delete.connect("clicked", lambda *_a: self._with_selected(app.delete_tunnel))
         self.chk_boot = Gtk.CheckButton(label=_("Start at boot"))
         self.chk_boot.connect("toggled", self._on_boot_toggled)
-        for b in (self.btn_toggle, self.btn_edit, self.btn_export):
+        for b in (self.btn_toggle, self.btn_edit, self.btn_export, self.btn_qr):
             actions.pack_start(b, False, False, 0)
         actions.pack_start(self.chk_boot, False, False, 6)
         actions.pack_end(self.btn_delete, False, False, 0)
@@ -502,7 +527,8 @@ class MainWindow(Gtk.ApplicationWindow):
                 row = self.rows[name] = TunnelRow(name, self.app)
                 row.show_all()
                 self.listbox.add(row)
-            row.update(name in ifaces, name in self.app.pending, name in managed)
+            row.update(name in ifaces, name in self.app.pending, name in managed,
+                       name in self.app.stale)
         if self.listbox.get_selected_row() is None and self.rows:
             self.listbox.select_row(self.listbox.get_row_at_index(0))
         if snap.get("limited"):
@@ -520,7 +546,7 @@ class MainWindow(Gtk.ApplicationWindow):
         busy = name in self.app.pending if name else False
         limited = bool(self.app.snapshot.get("limited"))
 
-        for b in (self.btn_edit, self.btn_export, self.btn_delete, self.chk_boot):
+        for b in (self.btn_edit, self.btn_export, self.btn_qr, self.btn_delete, self.chk_boot):
             b.set_sensitive(managed and not busy)
         self.btn_toggle.set_sensitive(managed and not busy)
         self.btn_toggle.set_label(_("Deactivate") if iface else _("Activate"))
@@ -535,6 +561,12 @@ class MainWindow(Gtk.ApplicationWindow):
             rows.append(("title", "", name))
             if busy:
                 rows.append(("status", "", _("Working…")))
+            elif name in self.app.stale:
+                rows.append(("status-stale", "", _("Active, not responding")))
+                rows.append(("text", "", _(
+                    "No handshake with the server for %s. Check your internet connection, "
+                    "and that the server is running and reachable.")
+                    % duration(time.time() - self.app.stale[name])))
             elif iface is not None:
                 rows.append(("status-active", "", _("Active")))
             else:
@@ -599,7 +631,8 @@ class MainWindow(Gtk.ApplicationWindow):
                 grid = None
                 v = Gtk.Label(label=value, xalign=0, wrap=True)
                 cls = {"title": "details-title", "section": "section-title",
-                       "status-active": "status-active", "status": "dim"}.get(kind)
+                       "status-active": "status-active", "status-stale": "status-stale",
+                       "status": "dim"}.get(kind)
                 if cls:
                     v.get_style_context().add_class(cls)
                 self.details.pack_start(v, False, False, 0)
@@ -618,6 +651,9 @@ class App(Gtk.Application):
         self.monitor = None
         self.snapshot = {"configs": [], "interfaces": {}, "limited": False}
         self.pending = set()
+        self.stale = {}      # tunnel name -> time of its last handshake (or of going up)
+        self.up_since = {}   # tunnel name -> when we first saw it active
+        self.peer_tx = {}    # (tunnel, peer key) -> (tx bytes, when tx last changed)
         self.settings = dict(DEFAULT_SETTINGS)
         self.last_active = None
         self.tray_settled = False
@@ -818,24 +854,68 @@ class App(Gtk.Application):
                 return c.get("autostart", False)
         return False
 
+    def find_stale(self, ifaces):
+        """Active tunnels whose every peer with an endpoint is not responding.
+
+        Returns {name: time of the most recent handshake, or of going up}.
+        """
+        now = time.time()
+        for n in list(self.up_since):
+            if n not in ifaces:
+                del self.up_since[n]
+        self.peer_tx = {k: v for k, v in self.peer_tx.items() if k[0] in ifaces}
+        stale = {}
+        for name, iface in ifaces.items():
+            self.up_since.setdefault(name, now)
+            refs = []
+            for p in iface.get("peers") or []:  # None in the limited view
+                if not p.get("endpoint"):
+                    continue  # never reached (e.g. a road-warrior client of a server)
+                key = (name, p.get("public_key"))
+                tx = p.get("tx", 0)
+                last_tx, changed = self.peer_tx.get(key, (tx, 0))
+                if tx != last_tx:
+                    changed = now
+                self.peer_tx[key] = (tx, changed)
+                ref = p.get("latest_handshake") or self.up_since[name]
+                trying = p.get("keepalive") or now - changed < TRYING_WINDOW
+                refs.append(ref if trying and now - ref > STALE_AFTER else None)
+            if refs and all(refs):
+                stale[name] = max(refs)
+        return stale
+
     def on_snapshot(self, snap):
         self.snapshot = snap
         active = self.active_names()
+        stale = self.find_stale(snap.get("interfaces", {}))
         if self.last_active is not None and self.settings.get("notifications", True):
             for n in sorted(active - self.last_active):
                 self.notify(_("Tunnel “%s” is active") % n)
             for n in sorted(self.last_active - active):
                 self.notify(_("Tunnel “%s” is inactive") % n)
+            for n in sorted(stale.keys() - self.stale.keys()):
+                self.notify(_("Tunnel “%s” is not responding") % n,
+                            _("No handshake with the server for %s.")
+                            % duration(time.time() - stale[n]),
+                            "wg-stale-" + n, ICON_WARNING)
+            for n in sorted(self.stale.keys() - stale.keys()):
+                if n in active:
+                    self.notify(_("Tunnel “%s” is responding again") % n, nid="wg-stale-" + n)
+                else:
+                    self.withdraw_notification("wg-stale-" + n)
+        self.stale = stale
         self.last_active = active
         if self.window:
             self.window.update()
         names = self.config_names() or sorted(active)
-        self.tray.update(names, active)
+        self.tray.update(names, active, stale)
 
-    def notify(self, title):
+    def notify(self, title, body=None, nid="wg-state", icon=ICON_ACTIVE):
         n = Gio.Notification.new(title)
-        n.set_icon(Gio.ThemedIcon.new("wireguard-gui-active"))
-        self.send_notification("wg-state", n)
+        if body:
+            n.set_body(body)
+        n.set_icon(Gio.ThemedIcon.new(icon))
+        self.send_notification(nid, n)
 
     # -- messages
     def error(self, title, text=""):
@@ -981,14 +1061,50 @@ class App(Gtk.Application):
             dlg.destroy()
         self.read_config(name, got)
 
+    def show_qr(self, name):
+        title = _("Could not create the QR code")
+        if not shutil.which("qrencode"):
+            self.error(title, _("The “qrencode” program was not found. Install the package “qrencode”."))
+            return
+
+        def got(text):
+            try:
+                loader = GdkPixbuf.PixbufLoader.new_with_type("png")
+                loader.write(backend.qr_png(backend.qr_text(text)))
+                loader.close()
+            except (RuntimeError, GLib.Error) as e:
+                self.error(title, str(e))
+                return
+            dlg = Gtk.Dialog(title=_("QR code for “%s”") % name, transient_for=self.window,
+                             modal=True)
+            dlg.add_button(_("Close"), Gtk.ResponseType.CLOSE)
+            box = dlg.get_content_area()
+            box.set_spacing(10)
+            box.set_border_width(14)
+            box.add(Gtk.Label(label=_(
+                "In the WireGuard app on your phone, tap “+” and choose to scan a QR code."),
+                xalign=0, wrap=True, max_width_chars=52))
+            box.add(Gtk.Image.new_from_pixbuf(loader.get_pixbuf()))
+            warn = Gtk.Label(xalign=0, wrap=True, max_width_chars=52)
+            warn.set_markup('<span foreground="#c01c28">%s</span>' % GLib.markup_escape_text(_(
+                "The QR code contains the tunnel's private key: show it only to the device "
+                "that will use the tunnel. Two devices cannot use the same key at the same "
+                "time; give each device its own tunnel.")))
+            box.add(warn)
+            dlg.show_all()
+            dlg.run()
+            dlg.destroy()
+        self.read_config(name, got)
+
     def import_dialog(self):
         dlg = Gtk.FileChooserNative.new(_("Import tunnel from file"), self.window,
                                         Gtk.FileChooserAction.OPEN, _("_Open"), _("_Cancel"))
         dlg.set_select_multiple(True)
         f = Gtk.FileFilter()
-        f.set_name(_("WireGuard configuration") + " (*.conf)")
-        f.add_pattern("*.conf")
-        f.add_pattern("*.CONF")
+        f.set_name(_("WireGuard configuration or QR code image"))
+        for ext in (".conf",) + IMAGE_EXTS:
+            f.add_pattern("*" + ext)
+            f.add_pattern("*" + ext.upper())
         dlg.add_filter(f)
         fa = Gtk.FileFilter()
         fa.set_name(_("All files"))
@@ -1029,16 +1145,35 @@ class App(Gtk.Application):
         dlg.destroy()
         return name if resp == Gtk.ResponseType.OK else None
 
-    def import_file(self, path):
+    def read_qr_image(self, path):
         base = os.path.basename(path)
         try:
-            if os.path.getsize(path) > 256 * 1024:
-                raise ValueError
-            with open(path, encoding="utf-8", errors="strict") as f:
-                text = f.read()
-        except (OSError, ValueError):
-            self.error(_("Could not read “%s”.") % base)
-            return
+            text = backend.qr_decode(path)
+        except RuntimeError:
+            self.error(_("Could not read “%s”.") % base, _(
+                "Reading QR codes needs the “zbarimg” program. Install the package "
+                "“zbar-tools” (Debian, Ubuntu) or “zbar” (Fedora, Arch)."))
+            return None
+        if not text:
+            self.error(_("No QR code was found in “%s”.") % base)
+        return text
+
+    def import_file(self, path):
+        base = os.path.basename(path)
+        root, ext = os.path.splitext(base)
+        if ext.lower() in IMAGE_EXTS:
+            text = self.read_qr_image(path)
+            if not text:
+                return
+        else:
+            try:
+                if os.path.getsize(path) > 256 * 1024:
+                    raise ValueError
+                with open(path, encoding="utf-8", errors="strict") as f:
+                    text = f.read()
+            except (OSError, ValueError):
+                self.error(_("Could not read “%s”.") % base)
+                return
         problem = config_problem(text)
         if problem:
             self.error(_("“%s” is not a WireGuard configuration.") % base, problem)
@@ -1058,7 +1193,7 @@ class App(Gtk.Application):
             dlg.destroy()
             if resp != Gtk.ResponseType.OK:
                 return
-        stem = base[:-5] if base.lower().endswith(".conf") else base
+        stem = root if ext.lower() in (".conf",) + IMAGE_EXTS else base
         name = sanitize_name(stem)
         taken = set(self.config_names())
         if not name or name in taken or name != stem:

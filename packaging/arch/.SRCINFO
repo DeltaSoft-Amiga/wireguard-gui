@@ -13,8 +13,10 @@ pkgbase = wireguard-gui-gtk
 	depends = wireguard-tools
 	depends = iproute2
 	depends = polkit
+	depends = qrencode
 	optdepends = gnome-shell-extension-appindicator: tray icon on GNOME
 	optdepends = openresolv: DNS= support in tunnels without systemd-resolved
+	optdepends = zbar: import tunnels from QR code images
 	conflicts = wireguard-gui
 	conflicts = wireguard-gui-bin
 	source = wireguard-gui-1.2.0.tar.gz::https://github.com/DeltaSoft-Amiga/wireguard-gui/archive/refs/tags/v1.2.0.tar.gz

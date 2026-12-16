@@ -24,6 +24,7 @@ from .i18n import _  # noqa: E402
 
 ICON_ACTIVE = "wireguard-gui-active"
 ICON_INACTIVE = "wireguard-gui-inactive"
+ICON_WARNING = "wireguard-gui-warning"
 
 WATCHER_NAME = "org.kde.StatusNotifierWatcher"
 WATCHER_PATH = "/StatusNotifierWatcher"
@@ -515,14 +516,16 @@ class Tray:
     def popup_gtk_menu(self):
         self.gtk_menu.popup_at_pointer(None)
 
-    def update(self, names, active):
-        names, active = list(names), set(active)
+    def update(self, names, active, stale=()):
+        names, active, stale = list(names), set(active), set(stale) & set(active)
         if names != self.names or active != self.active:
             self.names, self.active = names, active
             self._rebuild(names, active)
             self.sni.menu_changed()
-        icon = ICON_ACTIVE if active else ICON_INACTIVE
-        tip = "WireGuard: " + (", ".join(sorted(active)) if active else _("Inactive"))
+        icon = ICON_WARNING if stale else ICON_ACTIVE if active else ICON_INACTIVE
+        tip = "WireGuard: " + (", ".join(
+            (_("%s (not responding)") % n) if n in stale else n for n in sorted(active))
+            if active else _("Inactive"))
         self.sni.set_icon(icon, tip)
         if self.status_icon is not None:
             self.status_icon.set_from_icon_name(icon)

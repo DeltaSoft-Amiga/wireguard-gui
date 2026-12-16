@@ -120,6 +120,33 @@ EL = {
     "Installing the AppIndicator extension…": "Εγκατάσταση της επέκτασης AppIndicator…",
     "The AppIndicator extension is installed. Log out and back in to see the icon in the top bar.":
         "Η επέκταση AppIndicator εγκαταστάθηκε. Αποσυνδεθείτε και συνδεθείτε ξανά για να δείτε το εικονίδιο στην πάνω μπάρα.",
+    "%s (not responding)": "%s (δεν αποκρίνεται)",
+    "%d s": "%d δευτ.",
+    "%d min": "%d λεπ.",
+    "%d h %d min": "%d ώρ. %d λεπ.",
+    "Active, not responding": "Ενεργή, δεν αποκρίνεται",
+    "No handshake with the server for %s. Check your internet connection, and that the server is running and reachable.":
+        "Καμία χειραψία με τον διακομιστή εδώ και %s. Ελέγξτε τη σύνδεσή σας στο διαδίκτυο και ότι ο διακομιστής λειτουργεί και είναι προσβάσιμος.",
+    "Tunnel “%s” is not responding": "Η σήραγγα «%s» δεν αποκρίνεται",
+    "No handshake with the server for %s.": "Καμία χειραψία με τον διακομιστή εδώ και %s.",
+    "Tunnel “%s” is responding again": "Η σήραγγα «%s» αποκρίνεται ξανά",
+    "QR code": "Κωδικός QR",
+    "Show the tunnel as a QR code for the WireGuard app on a phone":
+        "Εμφάνιση της σήραγγας ως κωδικού QR για την εφαρμογή WireGuard του κινητού",
+    "Could not create the QR code": "Δεν ήταν δυνατή η δημιουργία του κωδικού QR",
+    "The “qrencode” program was not found. Install the package “qrencode”.":
+        "Το πρόγραμμα «qrencode» δεν βρέθηκε. Εγκαταστήστε το πακέτο «qrencode».",
+    "QR code for “%s”": "Κωδικός QR για «%s»",
+    "Close": "Κλείσιμο",
+    "In the WireGuard app on your phone, tap “+” and choose to scan a QR code.":
+        "Στην εφαρμογή WireGuard του κινητού σας, πατήστε «+» και επιλέξτε σάρωση κωδικού QR.",
+    "The QR code contains the tunnel's private key: show it only to the device that will use the tunnel. Two devices cannot use the same key at the same time; give each device its own tunnel.":
+        "Ο κωδικός QR περιέχει το ιδιωτικό κλειδί της σήραγγας: δείξτε τον μόνο στη συσκευή που θα τη χρησιμοποιήσει. Δύο συσκευές δεν μπορούν να χρησιμοποιούν το ίδιο κλειδί ταυτόχρονα· δώστε σε κάθε συσκευή τη δική της σήραγγα.",
+    "WireGuard configuration or QR code image": "Ρυθμίσεις WireGuard ή εικόνα κωδικού QR",
+    "Reading QR codes needs the “zbarimg” program. Install the package “zbar-tools” (Debian, Ubuntu) or “zbar” (Fedora, Arch).":
+        "Για την ανάγνωση κωδικών QR χρειάζεται το πρόγραμμα «zbarimg». Εγκαταστήστε το πακέτο «zbar-tools» (Debian, Ubuntu) ή «zbar» (Fedora, Arch).",
+    "No QR code was found in “%s”.": "Δεν βρέθηκε κωδικός QR στο «%s».",
+
 }
 
 

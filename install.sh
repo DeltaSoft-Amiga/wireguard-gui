@@ -36,17 +36,21 @@ as_root() {
         if command -v apt-get >/dev/null; then
             export DEBIAN_FRONTEND=noninteractive
             apt-get update -q || true
-            apt-get install -y python3 python3-gi gir1.2-gtk-3.0 wireguard-tools iproute2 make
+            apt-get install -y python3 python3-gi gir1.2-gtk-3.0 wireguard-tools iproute2 qrencode make
+            apt-get install -y zbar-tools || true  # optional: QR code image import
             apt-get install -y pkexec || apt-get install -y policykit-1 || true
             [ "$GNOME" = 1 ] && { apt-get install -y gnome-shell-extension-appindicator || true; }
         elif command -v dnf >/dev/null; then
-            dnf install -y python3 python3-gobject gtk3 wireguard-tools iproute polkit make
+            dnf install -y python3 python3-gobject gtk3 wireguard-tools iproute polkit qrencode make
+            dnf install -y zbar || true  # optional: QR code image import
             [ "$GNOME" = 1 ] && { dnf install -y gnome-shell-extension-appindicator || true; }
         elif command -v zypper >/dev/null; then
-            zypper --non-interactive install python3 python3-gobject python3-gobject-Gdk typelib-1_0-Gtk-3_0 wireguard-tools iproute2 polkit make
+            zypper --non-interactive install python3 python3-gobject python3-gobject-Gdk typelib-1_0-Gtk-3_0 wireguard-tools iproute2 polkit qrencode make
+            zypper --non-interactive install zbar || true  # optional: QR code image import
             [ "$GNOME" = 1 ] && { zypper --non-interactive install gnome-shell-extension-appindicator || true; }
         elif command -v pacman >/dev/null; then
-            pacman -S --needed --noconfirm python python-gobject gtk3 wireguard-tools iproute2 polkit make
+            pacman -S --needed --noconfirm python python-gobject gtk3 wireguard-tools iproute2 polkit qrencode make
+            pacman -S --needed --noconfirm zbar || true  # optional: QR code image import
             [ "$GNOME" = 1 ] && { pacman -S --needed --noconfirm gnome-shell-extension-appindicator || true; }
         else
             echo "Unknown package manager: install python3-gobject, GTK 3 and wireguard-tools yourself." >&2

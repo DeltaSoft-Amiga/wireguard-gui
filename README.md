@@ -14,6 +14,9 @@ tiling window managers, on both **X11 and Wayland**.
 - Create tunnels with generated keys; the public key is shown as you type.
 - Turn tunnels on and off from the window or the tray icon.
 - Live status: peers, endpoint, latest handshake, traffic.
+- Warns when an active tunnel stops responding (no handshake with the server for over 3 minutes):
+  the tray icon turns orange and a notification appears.
+- Show a tunnel as a QR code for the WireGuard app on a phone; import a tunnel from a QR code image.
 - Edit, export and delete tunnels; start them at boot (`systemd wg-quick@`).
 - Options: only one active tunnel at a time, notifications, start at login (in the tray).
 - English and Greek, chosen from the system language.
@@ -78,8 +81,8 @@ source tarball and attaches them to the release.
 
 ## Dependencies
 
-`python3`, `python3-gi` (PyGObject), GTK 3, `wireguard-tools`, `iproute2`, `polkit`/`pkexec`.
-Optional: `systemd-resolved` or `openresolv` (for `DNS =`), `gnome-shell-extension-appindicator` (tray on GNOME).
+`python3`, `python3-gi` (PyGObject), GTK 3, `wireguard-tools`, `iproute2`, `polkit`/`pkexec`, `qrencode`.
+Optional: `zbar-tools`/`zbar` (import from QR code images), `systemd-resolved` or `openresolv` (for `DNS =`), `gnome-shell-extension-appindicator` (tray on GNOME).
 
 ## License
 

@@ -1,7 +1,7 @@
 %global srcname wireguard-gui
 
 Name:           wireguard-gui-gtk
-Version:        1.2.0
+Version:        1.3.0
 Release:        1%{?dist}
 Summary:        GTK manager for WireGuard tunnels with a tray icon
 License:        GPL-3.0-or-later
@@ -17,8 +17,10 @@ Requires:       gtk3
 Requires:       wireguard-tools
 Requires:       iproute
 Requires:       polkit
+Requires:       qrencode
 Recommends:     (systemd-resolved or openresolv)
 Suggests:       gnome-shell-extension-appindicator
+Recommends:     zbar
 Conflicts:      wireguard-gui
 Requires(post): shadow-utils
 
@@ -55,5 +57,9 @@ getent group wireguard >/dev/null || groupadd -r wireguard || :
 %{_datadir}/icons/hicolor/scalable/apps/*.svg
 
 %changelog
+* Wed Dec 16 2026 DeltaSoft-Amiga <196760813+DeltaSoft-Amiga@users.noreply.github.com> - 1.3.0-1
+- QR code export and import
+- Warn when an active tunnel stops responding
+
 * Tue Dec 15 2026 DeltaSoft-Amiga <196760813+DeltaSoft-Amiga@users.noreply.github.com> - 1.2.0-1
 - First public release

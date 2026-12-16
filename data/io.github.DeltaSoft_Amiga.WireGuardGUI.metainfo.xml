@@ -33,6 +33,7 @@
   <keywords><keyword>VPN</keyword><keyword>WireGuard</keyword></keywords>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.3.0" date="2026-12-16"><description><p>Show a tunnel as a QR code for the WireGuard app on a phone, and import tunnels from QR code images. A warning (orange tray icon and a notification) when an active tunnel stops responding.</p></description></release>
     <release version="1.2.0" date="2026-12-15"><description><p>First public release. New application ID.</p></description></release>
     <release version="1.1.0" date="2026-12-15"><description><p>Tray icon on every panel: built-in StatusNotifierItem and XEmbed support.</p></description></release>
     <release version="1.0.0" date="2026-12-15"/>

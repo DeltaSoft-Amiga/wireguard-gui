@@ -1,7 +1,7 @@
 # The polkit policy expects the helpers in /usr/lib/wireguard-gui, so keep PREFIX=/usr.
 PREFIX  ?= /usr
 DESTDIR ?=
-VERSION := 1.2.0
+VERSION := 1.3.0
 LIBDIR  := $(PREFIX)/lib/wireguard-gui
 SHARE   := $(PREFIX)/share
 APPID   := io.github.DeltaSoft_Amiga.WireGuardGUI
@@ -35,6 +35,7 @@ uninstall:
 	rm -f  $(DESTDIR)$(SHARE)/icons/hicolor/scalable/apps/$(APPID).svg
 	rm -f  $(DESTDIR)$(SHARE)/icons/hicolor/scalable/apps/wireguard-gui-active.svg
 	rm -f  $(DESTDIR)$(SHARE)/icons/hicolor/scalable/apps/wireguard-gui-inactive.svg
+	rm -f  $(DESTDIR)$(SHARE)/icons/hicolor/scalable/apps/wireguard-gui-warning.svg
 
 deb:
 	sh packaging/debian/build-deb.sh $(VERSION)
