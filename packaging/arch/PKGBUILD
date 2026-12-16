@@ -1,7 +1,7 @@
 # Maintainer: DeltaSoft-Amiga <196760813+DeltaSoft-Amiga@users.noreply.github.com>
 pkgname=wireguard-gui-gtk
 _name=wireguard-gui
-pkgver=1.2.0
+pkgver=1.3.0
 pkgrel=1
 pkgdesc="GTK manager for WireGuard tunnels with a tray icon (KDE, GNOME, XFCE, tiling WMs; X11 & Wayland)"
 arch=('any')
@@ -15,7 +15,7 @@ makedepends=('make')
 conflicts=('wireguard-gui' 'wireguard-gui-bin')
 install=wireguard-gui-gtk.install
 source=("$_name-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('8b1603e479fa13bc2df0589ec7f8b5dc6c5814f1020395ea0b05825f17bbeaca')
+sha256sums=('cd334c52a4a6e13a98eae5a93d368bbe056c72495dd5dcc13275200b758908f5')
 
 package() {
   cd "$_name-$pkgver"

@@ -1,6 +1,6 @@
 pkgbase = wireguard-gui-gtk
 	pkgdesc = GTK manager for WireGuard tunnels with a tray icon (KDE, GNOME, XFCE, tiling WMs; X11 & Wayland)
-	pkgver = 1.2.0
+	pkgver = 1.3.0
 	pkgrel = 1
 	url = https://github.com/DeltaSoft-Amiga/wireguard-gui
 	install = wireguard-gui-gtk.install
@@ -19,7 +19,7 @@ pkgbase = wireguard-gui-gtk
 	optdepends = zbar: import tunnels from QR code images
 	conflicts = wireguard-gui
 	conflicts = wireguard-gui-bin
-	source = wireguard-gui-1.2.0.tar.gz::https://github.com/DeltaSoft-Amiga/wireguard-gui/archive/refs/tags/v1.2.0.tar.gz
-	sha256sums = 8b1603e479fa13bc2df0589ec7f8b5dc6c5814f1020395ea0b05825f17bbeaca
+	source = wireguard-gui-1.3.0.tar.gz::https://github.com/DeltaSoft-Amiga/wireguard-gui/archive/refs/tags/v1.3.0.tar.gz
+	sha256sums = cd334c52a4a6e13a98eae5a93d368bbe056c72495dd5dcc13275200b758908f5
 
 pkgname = wireguard-gui-gtk
